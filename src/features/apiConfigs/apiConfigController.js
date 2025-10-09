@@ -2,7 +2,6 @@
 import mongoose from "mongoose";
 import ApiConfig from "./apiConfigModel.js";
 
-// Create new API Config (main only via middleware)
 export const createApiConfig = async (req, res, next) => {
   try {
     const {
@@ -49,7 +48,7 @@ export const createApiConfig = async (req, res, next) => {
   }
 };
 
-// Get all API Configs for current org (main + sub)
+// Get all API Configs
 export const getApiConfigs = async (req, res, next) => {
   try {
     const orgId = new mongoose.Types.ObjectId(req.user.orgId);
@@ -67,7 +66,7 @@ export const getApiConfigs = async (req, res, next) => {
   }
 };
 
-// Get single API Config by ID (main + sub)
+// Get single API Config by ID 
 export const getApiConfigById = async (req, res, next) => {
   try {
     const orgId = new mongoose.Types.ObjectId(req.user.orgId);
@@ -91,7 +90,7 @@ export const getApiConfigById = async (req, res, next) => {
   }
 };
 
-// Search API Configs (main + sub)
+// Search API Configs
 export const searchApiConfigs = async (req, res, next) => {
   try {
     const { q } = req.query;
@@ -125,3 +124,52 @@ export const searchApiConfigs = async (req, res, next) => {
     next(err);
   }
 };
+
+export const updateApiConfig = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const orgId = new mongoose.Types.ObjectId(req.user.orgId);
+
+    const existingConfig = await ApiConfig.findOne({
+      _id: id,
+      orgId,
+    });
+
+    if (!existingConfig) {
+      return res
+        .status(404)
+        .json({ success: false, message: "API Config not found" });
+    }
+
+
+    const updateData = {
+      name: req.body.name ?? existingConfig.name,
+      endpoint: req.body.endpoint ?? existingConfig.endpoint,
+      username: req.body.username ?? existingConfig.username,
+      password: req.body.password ?? existingConfig.password,
+      targetBranch: req.body.targetBranch ?? existingConfig.targetBranch,
+      pcc: req.body.pcc ?? existingConfig.pcc,
+      is_primary: req.body.is_primary ?? existingConfig.is_primary,
+      includedCarriers: req.body.includedCarriers ?? existingConfig.includedCarriers,
+      excludedCarriers: req.body.excludedCarriers ?? existingConfig.excludedCarriers,
+      status: req.body.status ?? existingConfig.status,
+      priority: req.body.priority ?? existingConfig.priority,
+      apiType: req.body.apiType ?? existingConfig.apiType,
+    };
+
+    const updatedConfig = await ApiConfig.findByIdAndUpdate(id, updateData, {
+      new: true,
+      runValidators: true,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "API Config updated successfully",
+      data: updatedConfig,
+    });
+  } catch (err) {
+    console.error("Update API Config error:", err);
+    next(err);
+  }
+};
+

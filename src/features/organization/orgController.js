@@ -1,6 +1,53 @@
-// src/features/organization/orgController.js
 import Organization from "./orgModel.js";
 import User from "../user/userModel.js";
+
+//  Get Organization + Main User
+export const getOrganization = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (req.user.orgId.toString() !== id) {
+      return res.status(403).json({
+        success: false,
+        message: "You can fetch only your own organization",
+      });
+    }
+
+    // Get organization
+    const org = await Organization.findById(id).lean();
+    if (!org) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Organization not found" });
+    }
+
+    const mainUser = await User.findOne({
+      organization: id,
+      role: "main",
+    }).lean();
+
+    res.status(200).json({
+      success: true,
+      organization: {
+        _id: org._id,
+        name: org.name,
+        address: org.address || "",
+        active: org.active,
+        maintenanceMode: org.maintenanceMode,
+        mainUser: mainUser
+          ? {
+              _id: mainUser._id,
+              name: mainUser.name || mainUser.email,
+              email: mainUser.email,
+            }
+          : null,
+      },
+    });
+  } catch (error) {
+    console.error("getOrganization error:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 //  Update Organization Status
 export const updateOrganizationStatus = async (req, res) => {
@@ -8,7 +55,6 @@ export const updateOrganizationStatus = async (req, res) => {
     const { id } = req.params;
     const { active, maintenanceMode } = req.body;
 
-    // Ownership check
     if (req.user.orgId.toString() !== id) {
       return res.status(403).json({
         success: false,
@@ -18,23 +64,23 @@ export const updateOrganizationStatus = async (req, res) => {
 
     const updateData = {};
     if (active !== undefined) updateData.active = active;
-    if (maintenanceMode !== undefined) updateData.maintenanceMode = maintenanceMode;
+    if (maintenanceMode !== undefined)
+      updateData.maintenanceMode = maintenanceMode;
 
-    const org = await Organization.findByIdAndUpdate(id, updateData, { new: true });
+    const org = await Organization.findByIdAndUpdate(id, updateData, {
+      new: true,
+    });
+
     if (!org) {
-      return res.status(404).json({ success: false, message: "Organization not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Organization not found" });
     }
 
     res.status(200).json({
       success: true,
       message: "Organization status updated successfully",
-      organization: {
-        _id: org._id,
-        name: org.name,
-        address: org.address,
-        active: org.active,
-        maintenanceMode: org.maintenanceMode,
-      },
+      organization: org,
     });
   } catch (error) {
     console.error("updateOrganizationStatus error:", error);
@@ -48,7 +94,6 @@ export const updateOrganization = async (req, res) => {
     const { id } = req.params;
     const { name, address, active, maintenanceMode } = req.body;
 
-    // Ownership check
     if (req.user.orgId.toString() !== id) {
       return res.status(403).json({
         success: false,
@@ -58,25 +103,25 @@ export const updateOrganization = async (req, res) => {
 
     const updateData = {};
     if (name) updateData.name = name;
-    if (address) updateData.address = address;
+    if (address !== undefined) updateData.address = address; 
     if (active !== undefined) updateData.active = active;
-    if (maintenanceMode !== undefined) updateData.maintenanceMode = maintenanceMode;
+    if (maintenanceMode !== undefined)
+      updateData.maintenanceMode = maintenanceMode;
 
-    const org = await Organization.findByIdAndUpdate(id, updateData, { new: true });
+    const org = await Organization.findByIdAndUpdate(id, updateData, {
+      new: true,
+    });
+
     if (!org) {
-      return res.status(404).json({ success: false, message: "Organization not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Organization not found" });
     }
 
     res.status(200).json({
       success: true,
       message: "Organization updated successfully",
-      organization: {
-        _id: org._id,
-        name: org.name,
-        address: org.address,
-        active: org.active,
-        maintenanceMode: org.maintenanceMode,
-      },
+      organization: org,
     });
   } catch (error) {
     console.error("updateOrganization error:", error);
@@ -89,7 +134,6 @@ export const deleteOrganization = async (req, res) => {
   try {
     const { id } = req.params;
 
-    // Ownership check
     if (req.user.orgId.toString() !== id) {
       return res.status(403).json({
         success: false,
@@ -97,25 +141,20 @@ export const deleteOrganization = async (req, res) => {
       });
     }
 
-    // Delete all users linked to this organization
+    // delete users of this org
     await User.deleteMany({ organization: id });
 
-    // Delete organization
     const org = await Organization.findByIdAndDelete(id);
     if (!org) {
-      return res.status(404).json({ success: false, message: "Organization not found" });
+      return res
+        .status(404)
+        .json({ success: false, message: "Organization not found" });
     }
 
     res.status(200).json({
       success: true,
       message: "Organization deleted successfully",
-      organization: {
-        _id: org._id,
-        name: org.name,
-        address: org.address,
-        active: org.active,
-        maintenanceMode: org.maintenanceMode,
-      },
+      organization: org,
     });
   } catch (error) {
     console.error("deleteOrganization error:", error);

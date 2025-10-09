@@ -55,7 +55,7 @@ class SupplierService {
     let flights = [];
     let hotels = [];
 
-    // Example: Map response based on supplier/apiType
+    
     switch (supplier.apiType) {
       case "amadeus":
         flights = rawData.data?.flights || [];

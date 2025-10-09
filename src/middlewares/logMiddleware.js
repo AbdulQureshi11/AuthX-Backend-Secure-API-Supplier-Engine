@@ -3,18 +3,9 @@ import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 
 const SENSITIVE_KEYS = [
-  "password",
-  "pass",
-  "pwd",
-  "token",
-  "authorization",
-  "auth",
-  "secret",
-  "accessToken",
-  "refreshToken",
-  "cardNumber",
-  "cvv",
-  "ssn",
+  "password", "pass", "pwd", "token", "authorization",
+  "auth", "secret", "accessToken", "refreshToken",
+  "cardNumber", "cvv", "ssn",
 ];
 
 function sanitizeObject(obj) {
@@ -40,41 +31,40 @@ export const autoLogger = (action = "UNKNOWN_ACTION", entity = "General") => {
 
     res.json = async function (data) {
       try {
-        let orgId = req.user?.orgId || null;
-        let userId = req.user?._id || null;
+        let orgId =
+          req.user?.orgId?.toString?.() ||
+          req.user?.organization?._id?.toString?.() ||
+          req.user?.organization?.toString?.() ||
+          null;
 
-        try {
-          if (!orgId && data?.user?.organization) {
-            orgId =
-              typeof data.user.organization === "object"
-                ? data.user.organization._id || data.user.organization.id || null
-                : data.user.organization;
+        let userId = req.user?._id?.toString?.() || null;
+        let userName = req.user?.name || req.user?.email || null;
+
+        if (["USER_LOGIN", "USER_REGISTER", "ADD_SUB_USER"].includes(action)) {
+          if (data?.user) {
+            userId = data.user._id || data.user.id || userId;
+            userName = data.user.name || data.user.email || userName;
+
+            if (!orgId && data.user.organization) {
+              orgId =
+                typeof data.user.organization === "object"
+                  ? data.user.organization._id || data.user.organization.id
+                  : data.user.organization;
+            }
           }
-          if (!orgId && (data?.organization?._id || data?.organization?.id)) {
-            orgId = data.organization._id || data.organization.id;
-          }
-          if (!userId && (data?.user?._id || data?.user?.id)) {
-            userId = data.user._id || data.user.id;
-          }
+          
           if (!orgId && data?.token) {
             try {
               const decoded = jwt.decode(data.token);
               if (decoded?.orgId) orgId = decoded.orgId;
               if (!userId && decoded?.userId) userId = decoded.userId;
-            } catch {
-              
+            } catch (e) {
+              console.warn("JWT decode failed:", e.message);
             }
           }
-        } catch {
         }
 
-        if (
-          orgId &&
-          (typeof orgId !== "string" ||
-            !mongoose.Types.ObjectId.isValid(orgId))
-        ) {
-          orgId = null;
-        }
+        if (orgId && !mongoose.Types.ObjectId.isValid(orgId)) orgId = null;
 
         const safeRequest = {
           method: req.method,
@@ -83,49 +73,42 @@ export const autoLogger = (action = "UNKNOWN_ACTION", entity = "General") => {
           params: sanitizeObject(req.params),
           query: sanitizeObject(req.query),
           body: sanitizeObject(req.body),
-          headers: {
-            "content-type": req.headers["content-type"],
-            authorization: req.headers?.authorization ? "[REDACTED]" : undefined,
-          },
         };
 
         let safeResponse;
         try {
           safeResponse = sanitizeObject(data);
           if (safeResponse?.token) safeResponse.token = "[REDACTED]";
-          if (safeResponse?.user?.email)
-            safeResponse.user.email = "[REDACTED]";
-          if (safeResponse?.user?.password)
-            safeResponse.user.password = "[REDACTED]";
         } catch {
-          safeResponse = {
-            message: "Response sanitize failed",
-            rawType: typeof data,
-          };
+          safeResponse = { error: "Response sanitize failed" };
         }
 
         const details = {
-          method: req.method,
-          endpoint: req.originalUrl,
-          ip: req.ip,
-          params: safeRequest.params,
-          query: safeRequest.query,
-          request: safeRequest.body,
+          request: safeRequest,
           response: safeResponse,
+          userName,
         };
+
+        const message =
+          action === "USER_LOGIN"
+            ? "Login successful"
+            : action === "USER_REGISTER"
+            ? "User registered successfully"
+            : data?.message || "";
 
         await LogService.insertLog({
           orgId,
           userId,
-          action: action || req.method,
-          entity: entity || "General",
-          entityId: data?._id || data?.id || null,
+          action,
+          entity,
           status: data?.success === false ? "failure" : "success",
-          message: data?.message || "",
+          message,
           details,
         });
 
-        console.log(`Log saved: ${action} - ${entity}`);
+        console.log(
+          `Log saved: ${action} by ${userName || userId || "Unknown User"}`
+        );
       } catch (err) {
         console.error("Log create failed:", err.message);
       }

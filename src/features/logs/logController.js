@@ -1,17 +1,27 @@
-// src/features/logs/logController.js
 import LogService from "./logService.js";
 
-// Get logs with filters
 export const getLogs = async (req, res) => {
   try {
-    const { orgId } = req.user;
+    const orgId =
+      req.user?.orgId?.toString?.() ||
+      req.user?.organization?._id?.toString?.() ||
+      null;
+
+    if (!orgId) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing organization ID in request context",
+        data: [],
+      });
+    }
+
     const { userId, entity, status, action, from, to } = req.query;
     const filters = { orgId };
 
     if (userId) filters.userId = userId;
     if (entity) filters.entity = entity;
     if (status) filters.status = status;
-    if (action) filters.action = action;        
+    if (action) filters.action = action;
     if (from || to) {
       filters.createdAt = {};
       if (from) filters.createdAt.$gte = new Date(from);
@@ -32,10 +42,12 @@ export const getLogs = async (req, res) => {
   }
 };
 
-// Get log by ID
 export const getLogById = async (req, res) => {
   try {
-    const { orgId } = req.user;
+    const orgId =
+      req.user?.orgId?.toString?.() ||
+      req.user?.organization?._id?.toString?.() ||
+      null;
 
     const log = await LogService.getLogById(req.params.id, orgId);
     if (!log) {

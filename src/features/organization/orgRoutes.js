@@ -1,10 +1,10 @@
-// src/features/organization/orgRouter.js
 import express from "express";
 import { protect } from "../../middlewares/authMiddleware.js";
 import {
   updateOrganizationStatus,
   updateOrganization,
   deleteOrganization,
+  getOrganization,  
 } from "./orgController.js";
 import { autoLogger } from "../../middlewares/logMiddleware.js";
 
@@ -21,7 +21,15 @@ function onlyMain(req, res, next) {
   next();
 }
 
-// Update Only Status (active + maintenanceMode)
+// Get Organization Info
+orgRouter.get(
+  "/:id",
+  protect,
+  autoLogger("GET_ORG", "Organization"),
+  getOrganization
+);
+
+// Update Only Status
 orgRouter.patch(
   "/:id/status",
   protect,

@@ -8,7 +8,7 @@ const searchRouter = express.Router();
 
 searchRouter.use(protect);
 
-// Search route (main + sub with RBAC inside controller)
+// Search route
 searchRouter.get(
   "/",
   autoLogger("SEARCH", "Search"),

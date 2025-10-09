@@ -6,6 +6,7 @@ import {
   getApiConfigs,
   getApiConfigById,
   searchApiConfigs,
+  updateApiConfig,
 } from "./apiConfigController.js";
 import { autoLogger } from "../../middlewares/logMiddleware.js";
 
@@ -25,7 +26,7 @@ const onlyMain = (req, res, next) => {
 // Protect all routes
 apirouter.use(protect);
 
-// Create new API Config (main only)
+// Create new API Config
 apirouter.post(
   "/create",
   onlyMain,
@@ -33,25 +34,32 @@ apirouter.post(
   createApiConfig
 );
 
-// Get all API Configs (main + sub)
+// Get all API Configs
 apirouter.get(
   "/get",
   autoLogger("GET_CONFIGS", "Config"),
   getApiConfigs
 );
 
-// Get single API Config by ID (main + sub)
+// Get single API Config by ID
 apirouter.get(
   "/:id",
   autoLogger("GET_CONFIG", "Config"),
   getApiConfigById
 );
 
-// Search configs (main + sub)
+// Search configs
 apirouter.get(
   "/search/q",
   autoLogger("SEARCH_CONFIGS", "Config"),
   searchApiConfigs
+);
+
+apirouter.put(
+  "/update/:id",
+  onlyMain,
+  autoLogger("UPDATE_CONFIG", "Config"),
+  updateApiConfig
 );
 
 export default apirouter;

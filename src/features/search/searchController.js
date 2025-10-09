@@ -16,20 +16,18 @@ export async function search(req, res, next) {
 
     let users = [];
     if (req.user.role === "main") {
-      //  Only main can search users
+
       users = await User.find({
         organization: orgId,
         $or: [{ name: regex }, { email: regex }],
       }).select("-password");
     }
 
-    // Both main + sub can search suppliers
     const suppliers = await Supplier.find({
       orgId,
       $or: [{ name: regex }, { endpoint: regex }, { username: regex }],
     });
 
-    // Both main + sub can search API configs
     const apiConfigs = await ApiConfig.find({
       orgId,
       $or: [

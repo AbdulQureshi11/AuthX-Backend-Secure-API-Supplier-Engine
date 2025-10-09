@@ -1,7 +1,7 @@
 // src/features/supplier/supplierController.js
 import SupplierService from "./supplierService.js";
 
-// Create supplier (main only via middleware)
+// Create supplier 
 export const createSupplier = async (req, res) => {
   try {
     const { orgId } = req.user;
@@ -15,7 +15,7 @@ export const createSupplier = async (req, res) => {
   }
 };
 
-// Get all suppliers (main + sub)
+// Get all suppliers
 export const getSuppliers = async (req, res) => {
   try {
     const { orgId } = req.user;
@@ -26,7 +26,7 @@ export const getSuppliers = async (req, res) => {
   }
 };
 
-// Get single supplier by ID (main + sub)
+// Get single supplier by ID
 export const getSupplier = async (req, res) => {
   try {
     const { orgId } = req.user;
@@ -40,7 +40,7 @@ export const getSupplier = async (req, res) => {
   }
 };
 
-// Update supplier (main only via middleware)
+// Update supplier 
 export const updateSupplier = async (req, res) => {
   try {
     const { orgId } = req.user;
@@ -54,7 +54,7 @@ export const updateSupplier = async (req, res) => {
   }
 };
 
-// Delete supplier (main only via middleware)
+// Delete supplier
 export const deleteSupplier = async (req, res) => {
   try {
     const { orgId } = req.user;
@@ -68,7 +68,7 @@ export const deleteSupplier = async (req, res) => {
   }
 };
 
-// Call multiple suppliers (main + sub)
+// Call multiple suppliers
 export const callSuppliers = async (req, res) => {
   try {
     const { orgId } = req.user;

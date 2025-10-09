@@ -12,7 +12,7 @@ class LogService {
     }
   }
 
-  // Fetch logs by filters
+  
   async getLogsByFilters(filters) {
     try {
       return await Log.find(filters).sort({ createdAt: -1 });
@@ -22,7 +22,7 @@ class LogService {
     }
   }
 
-  // Fetch log by ID (only within same org)
+  
   async getLogById(id, orgId) {
     try {
       return await Log.findOne({ _id: id, orgId });
